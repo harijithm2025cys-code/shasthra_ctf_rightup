@@ -1,0 +1,70 @@
+# Constant Time – Shaastra Crypto (300 Points)
+
+**Category:** Cryptography  
+**Flag Format:** `Shaastra{...}`
+
+### Challenge Overview
+
+The challenge provides a modified AES-128 implementation that was supposedly made constant-time to prevent cache-timing attacks.
+
+We are given four files:
+- `ctaes.py` – Modified AES implementation.
+- `memo.txt` – Known plaintext.
+- `memo.txt.enc` – Encrypted memo.
+- `vault.txt.enc` – Encrypted prize vault.
+
+Our goal is to recover the secret key using the known plaintext and ciphertext.
+
+### Step 1: Identifying the Vulnerability
+
+While examining `ctaes.py`, I noticed something unusual. The developer had removed the GF(2⁸) inversion step from the AES S-box, leaving only the affine transformation.
+
+```python
+def sbox(x):
+    return x ^ rotl8(x,1) ^ rotl8(x,2) ^ rotl8(x,3) ^ rotl8(x,4) ^ 0x63
+```
+
+This is a major weakness because the transformation is affine rather than nonlinear.
+
+As a result, the modified AES encryption becomes an affine function of the plaintext and key, making it possible to recover the secret key using linear algebra.
+
+### Step 2: Recovering the Key
+
+I used the known plaintext-ciphertext pair to construct a system of linear equations over GF(2).
+
+The approach was:
+
+1. Encrypt the known plaintext using an all-zero key.
+2. XOR the result with the provided ciphertext to obtain the key-dependent output.
+3. Encrypt the same plaintext using 128 different single-bit keys.
+4. Build a 128 × 128 binary matrix representing the key's influence.
+5. Apply Gaussian elimination over GF(2) to solve for the original key.
+
+The recovered AES key was:
+
+```text
+76bba2c68c5ad5edb0aa0eef76413e46
+```
+
+I then verified the key by encrypting the known plaintext again and confirming that the generated ciphertext matched the provided file.
+
+### Step 3: Decrypting the Vault
+
+With the recovered key, I decrypted `vault.txt.enc` using the modified AES implementation.
+
+The decrypted message revealed the prize-vault code:
+
+```text
+PRIVATE // prize vault release code
+
+code: Shaastra{no.inverse.no.nonlinearity.no.secret.a6d3}
+
+do not forward.
+```
+
+### Final Flag
+
+```text
+Shaastra{no.inverse.no.nonlinearity.no.secret.a6d3}
+```
+

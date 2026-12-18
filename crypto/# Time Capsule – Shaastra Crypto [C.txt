@@ -1,0 +1,81 @@
+# Time Capsule – Shaastra Crypto [CRYPTO CHALLENGE - 1 ]
+
+**Category:** Cryptography  
+**Flag Format:** `Shaastra{...}`
+
+### Challenge Overview
+
+The challenge gives us a simple clue: *"The key is the moment you seal it."*
+
+We are provided with two files:
+- `note.txt` – Contains the approximate date and time when the capsule was sealed.
+- `capsule.py` – Contains the encryption script.
+
+Our goal is to recover the encryption key and decrypt the capsule to find the flag.
+
+### Step 1: Understanding the Encryption
+
+After examining `note.txt`, I found that Arjun sealed the capsule on **28 November 2026 at 11:47 PM IST**.
+
+Looking at `capsule.py`, I noticed that the encryption key is generated using the current timestamp in milliseconds.
+
+```python
+moment = time.time_ns() // 1_000_000
+key = hashlib.sha256(str(moment).encode()).digest()[:16]
+```
+
+The script uses SHA-256 to generate an AES-128 key and encrypts the message using AES-CBC mode.
+
+The interesting part is that the key depends entirely on the timestamp.
+
+### Step 2: Finding the Timestamp
+
+Since the given time is in Chennai (IST), I converted it into Unix milliseconds.
+
+```python
+from datetime import datetime, timezone, timedelta
+
+ist = timezone(timedelta(hours=5, minutes=30))
+dt = datetime(2026, 11, 28, 23, 47, 0, tzinfo=ist)
+
+base_ms = int(dt.timestamp() * 1000)
+print(base_ms)
+```
+
+Output:
+```text
+1795889820000
+```
+
+Since we don't know the exact millisecond, I decided to brute-force a range of ±5 minutes around this timestamp.
+
+### Step 3: Brute-Forcing the Key
+
+I wrote a Python script to generate possible AES keys from different timestamps and attempt to decrypt the ciphertext.
+
+For each attempt, the script checks whether the decrypted message contains the expected flag format, `Shaastra{`.
+
+Once the correct timestamp is found, the original message is successfully recovered.
+
+### Step 4: Recovering the Flag
+
+The decryption revealed the following message:
+
+```text
+Dear future me,
+
+if you are reading this, the capsule worked.
+the code to claim the prize is
+
+Shaastra{time.is.not.a.secret.key.2b9f}
+
+- A
+```
+
+### Final Flag
+
+```text
+Shaastra{time.is.not.a.secret.key.2b9f}
+```
+
+	
