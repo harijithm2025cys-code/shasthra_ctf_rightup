@@ -1,0 +1,61 @@
+# Maze Puzzle – Shaastra CTF
+
+**Category:** Miscellaneous  
+**Points:** 60
+
+### Challenge Overview
+
+The challenge places us inside a maze without providing a map or binary file. We only have access to a live server through Netcat.
+
+Our objective is to navigate the maze using `w`, `a`, `s`, and `d`, avoid dangerous paths, and reach the exit to retrieve the flag.
+
+### Step 1: Connecting to the Server
+
+I started by connecting to the challenge server using Netcat:
+
+```bash
+nc 34.100.195.217 5002
+```
+
+The server allowed movement through four commands:
+
+- `w` – Up
+- `s` – Down
+- `a` – Left
+- `d` – Right
+
+### Step 2: Understanding the Maze
+
+While exploring, I observed different responses from the server:
+
+- `Moved. (exits: N)` – Successfully moved to another cell.
+- `Blocked by a wall.` – The direction is blocked.
+- `You're trapped!` – Entered a dead-end that terminates the session.
+
+Based on these responses, I understood that careful exploration and backtracking were necessary to find a safe route.
+
+### Step 3: Finding the Correct Path
+
+Using a systematic DFS (Depth-First Search) approach, I explored the available paths while avoiding dangerous dead-ends.
+
+One successful route was:
+
+```text
+ddssssddddddssddddssssss
+```
+
+Following this sequence led to the maze exit.
+
+### Step 4: Recovering the Flag
+
+After successfully navigating the maze, I reached the exit and retrieved the flag.
+
+### Final Flag
+
+```text
+Shaastra{y0u_3sc4p3d_th3_gl4d3_n0w_run_m4z3_runn3r}
+```
+
+### Key Takeaway
+
+This challenge demonstrates the importance of systematic exploration and backtracking when solving navigation-based problems. Paying attention to server responses helps identify safe paths and avoid fatal dead-ends.
