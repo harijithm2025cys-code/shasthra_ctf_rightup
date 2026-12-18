@@ -1,0 +1,101 @@
+# Torsion – Shaastra CTF
+
+**Category:** Misc  
+
+**Flag:** `Shaastra{s3lf_r3wr1t1ng_0pc0d3s}`
+
+## Challenge Description
+
+The challenge provided a ZIP file containing a Befunge-93 flag checker, its reference Python interpreter, and instructions to execute the program using:
+
+```bash
+python3 befunge.py torsion.bf
+```
+
+The program runs on an 80 × 25 toroidal grid and checks whether the entered flag is correct.
+
+The hint *"Patching it is up to you. It might not like that."* suggested that the program might modify its own instructions during execution.
+
+## Analysis
+
+I first examined `befunge.py` to understand how the interpreter executes Befunge-93 instructions.
+
+Some important instructions were:
+
+| Instruction | Function |
+|---|---|
+| `~` | Read a character from input |
+| `g` | Read a value from a grid position |
+| `p` | Write a value to a grid position |
+| `>` `<` `^` `v` | Control execution direction |
+| `_` `|` | Conditional direction |
+| `@` | Terminate execution |
+
+The most important instructions were `g` and `p`. They allow the program to read and modify its own grid, meaning it can change executable instructions while running.
+
+## Dynamic Analysis
+
+Instead of relying only on static inspection, I instrumented the Python interpreter to monitor every execution of the `p` instruction.
+
+Original code:
+
+```python
+elif ch == 'p':
+    yy,xx,v=pop(),pop(),pop()
+    if 0<=xx<W and 0<=yy<H:
+        g[yy][xx]=v
+```
+
+Modified code:
+
+```python
+elif ch == 'p':
+    yy,xx,v=pop(),pop(),pop()
+    if 0<=xx<W and 0<=yy<H:
+        old = g[yy][xx]
+        g[yy][xx] = v
+
+        print(
+            "WRITE",
+            (xx, yy),
+            repr(chr(old) if 0 <= old < 128 else old),
+            "=>",
+            repr(chr(v) if 0 <= v < 128 else v)
+        )
+```
+
+This allowed me to observe how the program modified its grid during execution.
+
+The trace revealed three important behaviors:
+
+1. **Input storage:** The entered characters were written directly into the Befunge grid.
+2. **State modification:** Certain grid positions were repeatedly updated and used to maintain intermediate values.
+3. **Instruction rewriting:** Some positions containing executable instructions were overwritten with different instructions.
+
+For example, an instruction could change from `+` to `-`, demonstrating that the validation logic was being modified dynamically.
+
+This confirmed that the challenge relied on self-modifying code rather than a straightforward static string comparison.
+
+## Flag Verification
+
+After identifying the self-modifying behavior and examining the runtime grid changes, I tested the recovered flag using the original, unmodified interpreter.
+
+The program returned:
+
+```text
+Correct!
+```
+
+## Final Flag
+
+```text
+Shaastra{s3lf_r3wr1t1ng_0pc0d3s}
+```
+
+## Conclusion
+
+The main challenge was understanding how Befunge-93 handles self-modifying instructions. Static inspection alone was insufficient because the program changed its own execution logic at runtime.
+
+By instrumenting the interpreter's `p` instruction and observing grid modifications, I could investigate the program's behavior and verify the recovered flag.
+
+**Key Learning:** Befunge-93, toroidal grids, self-modifying code, runtime instruction tracing, and reverse engineering.

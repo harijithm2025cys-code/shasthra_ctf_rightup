@@ -1,0 +1,90 @@
+# Git World – Shaastra CTF
+
+**Category:** OSINT  
+
+
+### Challenge Overview
+
+The challenge asks us to explore a Git repository and find a hidden flag. The latest file content doesn't reveal everything because some information was removed in earlier commits.
+
+We are provided with a ZIP file containing a Git repository. The objective is to investigate its commit history and different branches to recover the hidden information.
+
+### Step 1: Extracting the Repository
+
+First, I extracted the downloaded ZIP file and opened the repository directory.
+
+I started by checking the commit history:
+
+```bash
+git log --oneline --all --graph
+```
+
+This revealed multiple commits and an additional branch named `side`.
+
+### Step 2: Exploring Previous Commits
+
+Next, I examined the previous versions of `msg.txt` using:
+
+```bash
+git log --all --oneline
+```
+
+I noticed that some messages had been added and later removed.
+
+One important clue appeared in the fourth commit:
+
+```text
+This Commit helps you find 2nd part of flag
+```
+
+Continuing through the history, I found another important message in the seventh commit:
+
+```text
+Here is the flag for you: Shaastra{m@
+```
+
+This revealed the beginning of the flag.
+
+### Step 3: Exploring the Other Branch
+
+The challenge description mentioned that more than one branch existed, so I checked all branches:
+
+```bash
+git branch -a
+```
+
+I found another branch named `side`.
+
+I switched to it and inspected its files:
+
+```bash
+git checkout side
+ls
+cat flag.txt
+```
+
+The `flag.txt` file contained:
+
+```text
+And here is the last part: _g1t_commit}
+```
+
+This revealed another part of the flag.
+
+### Step 4: Recovering the Flag
+
+By combining the information discovered during the Git history investigation and the additional branch, I recovered the complete flag.
+
+### Final Flag
+
+```text
+Shaastra{m@ster_!n_g1t_commit}
+```
+
+### Key Takeaway
+
+This challenge demonstrates why deleting sensitive information from a file does not necessarily remove it from Git history.
+
+Previous commits and forgotten branches can still contain information that developers intended to remove.
+
+**Always remember:** Removing a secret from the latest version of a repository does not remove it from the repository's history.
